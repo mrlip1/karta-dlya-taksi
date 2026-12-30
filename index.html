@@ -1,0 +1,18 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Карта для такси, Новосибирская область</title><meta name="description" content="Пример: дома с номерами из ГАР, поиск адреса и маршрут по дорогам. Всё на своих файлах, без чужих сервисов.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%23ffc21a' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23171a1f' d='M0 2h2v2H0zm4 0h2v2H4zM2 4h2v2H2zm4 0h2v2H6z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="lib/maplibre-gl.css"><link rel="stylesheet" href="stil.css"></head><body>
+<div id="k" aria-label="Карта Новосибирской области"></div>
+<main id="p">
+ <form id="f" autocomplete="off">
+  <div class="pole"><i class="tA" aria-hidden="true"></i><input id="A" type="text" inputmode="search" enterkeyhint="search" placeholder="Откуда" aria-label="Откуда"><button type="button" class="x" data-x="A" aria-label="Убрать адрес подачи" hidden>×</button></div>
+  <button type="button" id="ob" aria-label="Поменять местами"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M6 3v13M6 16l-3-3M6 16l3-3M14 17V4M14 4l-3 3M14 4l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="pole"><i class="tB" aria-hidden="true"></i><input id="B" type="text" inputmode="search" enterkeyhint="search" placeholder="Куда" aria-label="Куда"><button type="button" class="x" data-x="B" aria-label="Убрать адрес назначения" hidden>×</button></div>
+ </form>
+ <ul id="s" role="listbox" hidden></ul>
+ <div id="m" hidden aria-live="polite"><p class="it"><b id="km"></b><b id="mi"></b></p><p id="ch"></p><p id="pr"></p></div>
+ <div id="n"><p>Попробуйте:</p><button type="button" data-a="Новосибирск-Главный" data-b="Толмачёво аэропорт">Вокзал - аэропорт</button><button type="button" data-a="Красный проспект 25" data-b="Морской проспект 2">Центр - Академгородок</button><button type="button" data-a="Титова 200/1" data-b="Бердск Ленина 12">Титова, 200/1 - Бердск</button><p class="ps">Или нажмите на карту.</p></div>
+ <details id="o"><summary>Что внутри примера</summary><div id="ot"></div></details>
+</main>
+<p id="z" role="status">Загружаю адреса и дороги</p>
+<script src="lib/maplibre-gl.js"></script><script src="lib/pmtiles.js"></script><script src="karta.js"></script><script src="ekran.js"></script></body></html>

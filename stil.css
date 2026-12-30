@@ -1,0 +1,34 @@
+:root{--i:#171a1f;--m:#626a75;--l:#e3e5e8;--y:#ffc21a;--a:#118a5b;--b:#171a1f;--r:#2f5bea}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
+body{font:16px/1.4 "Noto Sans","Segoe UI",Roboto,system-ui,sans-serif;color:var(--i)}
+button,input{font:inherit;color:inherit}[hidden]{display:none!important}
+#k{position:fixed;inset:0;background:#eef0ee}
+#p{position:fixed;left:16px;top:16px;width:372px;max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:14px;box-shadow:0 1px 2px #0002,0 10px 30px #1a2a4a26}
+#f{position:relative;padding:10px 52px 10px 14px}
+.pole{display:flex;align-items:center;gap:12px;height:46px;position:relative}.pole+button+.pole{border-top:1px solid var(--l)}
+.pole i{flex:none;width:14px;height:14px}.tA{border-radius:50%;border:4px solid var(--a)}
+.tB{border-radius:2px;background:conic-gradient(var(--i) 25%,var(--y) 0 50%,var(--i) 0 75%,var(--y) 0) 0 0/7px 7px}
+.pole input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font-size:17px;text-overflow:ellipsis}.pole input::placeholder{color:#8a919b}
+.pole:focus-within::after{content:"";position:absolute;left:26px;right:0;bottom:0;height:2px;background:var(--y)}
+.x{border:0;background:none;font-size:22px;line-height:1;color:#8a919b;width:32px;height:40px;cursor:pointer}
+#ob{position:absolute;right:10px;top:50%;translate:0 -50%;width:38px;height:38px;border:0;border-radius:50%;background:#f1f2f4;cursor:pointer;display:grid;place-items:center}#ob:hover{background:var(--y)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:1px}
+#s{list-style:none;margin:0;padding:4px 0 6px;border-top:1px solid var(--l)}
+#s li{padding:8px 16px 8px 40px;cursor:pointer}#s li:hover,#s li[aria-selected=true]{background:#fff5d9}
+#s b{display:block;font-weight:600}#s span{font-size:14px;color:var(--m)}#s .t{color:#a25a00}
+#s .pu{cursor:default;color:var(--m)}#s .pu:hover{background:none}
+#m{border-top:1px solid var(--l);padding:12px 16px 14px}#m p{margin:0}
+.it{display:flex;gap:18px;align-items:baseline}.it b{font-size:28px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+#ch{color:var(--m);font-size:15px;margin-top:2px!important}#pr{font-size:14px;color:#8a4b00;margin-top:8px!important}#pr:empty{display:none}
+#n{border-top:1px solid var(--l);padding:12px 16px 14px}#n p{margin:0 0 8px;color:var(--m);font-size:15px}#n .ps{margin:8px 0 0}
+#n button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 0;color:var(--r);cursor:pointer}#n button:hover{text-decoration:underline}
+#s:not([hidden])~#n,#s:not([hidden])~#m{display:none}
+#o{border-top:1px solid var(--l);font-size:15px}#o summary{padding:11px 16px;cursor:pointer;color:var(--m)}#ot{padding:0 16px 14px}
+#ot table{width:100%;border-collapse:collapse}#ot td{padding:5px 0;border-top:1px solid var(--l);vertical-align:top}#ot td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:12px}
+#ot p{margin:10px 0 0;color:var(--m)}#ot .sr{color:#a0672a}
+#z{position:fixed;left:50%;bottom:28px;translate:-50% 0;margin:0;background:var(--i);color:#fff;border-radius:8px;padding:9px 16px;font-size:15px}
+.mk{width:26px;height:26px;cursor:grab}.mA{border-radius:50%;background:#fff;border:7px solid var(--a);box-shadow:0 1px 5px #0006}
+.mB{border-radius:4px;border:2px solid #fff;background:conic-gradient(var(--i) 25%,var(--y) 0 50%,var(--i) 0 75%,var(--y) 0) 0 0/11px 11px;box-shadow:0 1px 5px #0006}
+.maplibregl-popup-content{padding:12px 14px;border-radius:10px;font:15px/1.4 "Noto Sans","Segoe UI",Roboto,system-ui,sans-serif}.pv b{display:block}.pv span{color:var(--m);font-size:14px}.pv div{display:flex;gap:8px;margin-top:10px}
+.pv button{border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:#e4f4ec;color:#0a5c3b;font-weight:600}.pv button+button{background:var(--y);color:var(--i)}
+@media(max-width:640px){#p{left:8px;right:8px;top:8px;width:auto;max-height:62vh}#n p:first-child{margin-bottom:2px}#n button{padding:6px 0}.it b{font-size:24px}#m{padding:9px 14px 11px}.maplibregl-ctrl-top-right{top:auto!important;bottom:40px}}
