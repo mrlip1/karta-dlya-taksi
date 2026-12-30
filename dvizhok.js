@@ -21,6 +21,7 @@ function sobratAdresa(js, bin) {
     x.tip = m && !/^(\d|[А-ЯЁ])/.test(m[1]) ? m[1].replace('.', '') : ''; x.im = x.tip ? m[2] : x[1];
     x.w = slova(x.im).filter(w => !TIP[w] || x.tip); if (!x.w.length) x.w = slova(x.im);
     if (!x.tip) { const t = slova(x.im).map(w => TIP[w]).find(Boolean); x.t2 = t || ''; } else x.t2 = x.tip;
+    x.wt = x[6] ? slova(x[6]).filter(w => !/^(тер|снт|днт|ст|сдт|нст)$/.test(w)) : [];
   }
   for (const p of js.pos) { p.w = slova(p[0].replace(/^\S+\.\s|\s\S+$/, m => /р-н|\.\s/.test(m) ? '' : m)); p.wr = slova(p[1]).filter(w => w !== 'р' && w !== 'н'); }
   for (const o of js.org) o.w = slova(o[0]);
@@ -31,11 +32,11 @@ function imyaUl(x) {
   const t = { ул: 'ул.', пер: 'пер.', ш: 'ш.', пл: 'пл.', наб: 'наб.', туп: 'туп.', тер: 'тер.', мкр: 'мкр.' }[x.tip] || x.tip;
   return /(ый|ий|ой|ая|яя|ое|ее)$/i.test(x.im) ? x.im + ' ' + t : t + ' ' + x.im;
 }
-const mesto = p => [A.pos[p][0], A.pos[p][1]].filter(Boolean).join(', ');
+const mesto = (p, t) => [t && t.replace(/^тер\. /, ''), A.pos[p][0], A.pos[p][1]].filter(Boolean).join(', ');
 const chN = s => norm(s).replace(/[\s.,]/g, '').replace(/корпус|корп/g, 'к').replace(/строение|стр/g, 'с');
 const nachalo = (w, t) => { let b = 0; for (const x of w) if (x === t) return 2; else if (x.startsWith(t)) b = 1; return b; };
 
-function adresDoma(i, ul) { const x = A.ulic[ul], q = A.q[i]; const t = q === 1 || q === 2 ? [A.xy[2 * i + 1] / F, A.xy[2 * i] / F] : x[3] ? [x[4], x[3]] : null; return { vid: 'dom', im: (imyaUl(x) ? imyaUl(x) + ', ' : '') + A.nom[i], gde: mesto(x[0]), q: t ? q : 0, t }; }
+function adresDoma(i, ul) { const x = A.ulic[ul], q = A.q[i]; const t = q === 1 || q === 2 ? [A.xy[2 * i + 1] / F, A.xy[2 * i] / F] : x[3] ? [x[4], x[3]] : null; return { vid: 'dom', im: (imyaUl(x) ? imyaUl(x) + ', ' : '') + A.nom[i], gde: mesto(x[0], x[6]), q: t ? q : 0, t }; }
 
 function iskat(zapros, ryadom, dalshe = true) {
   let s = norm(zapros).replace(/(\d)\s*(корпус|корп\.?|к\.?)\s*(\d)/g, '$1к$3').replace(/(\d)\s*(строение|стр\.?)\s*(\d)/g, '$1с$3').replace(/(\d)\s+([а-д])(?=$|[\s,])/g, '$1$2');
@@ -49,7 +50,7 @@ function iskat(zapros, ryadom, dalshe = true) {
     const kand = [];
     A.ulic.forEach((x, k) => {
       const p = A.pos[x[0]]; let b = 0, us = 0, pm = 0;
-      for (const t of ts) { const a = nachalo(x.w, t); if (a) { b += a * 3; us++; continue; } const c = nachalo(p.w, t); if (c) { b += c * 2.5; pm++; continue; } const d = nachalo(p.wr, t); if (d) { b += d; pm++; continue; } return; }
+      for (const t of ts) { const a = nachalo(x.w, t); if (a) { b += a * 3; us++; continue; } const e = nachalo(x.wt, t); if (e) { b += e * 2.8; pm++; continue; } const c = nachalo(p.w, t); if (c) { b += c * 2.5; pm++; continue; } const d = nachalo(p.wr, t); if (d) { b += d; pm++; continue; } return; }
       if (!us && x[1]) return;
       b -= Math.max(0, x.w.length - us) * 1.6; b += Math.log10(p[2] + 1) * 1.9 + Math.log10(x[2] + 1) * .5; if (tipy.includes(x.t2)) b += 2.5; else if (tipy.length && x.tip && x.tip !== 'ул') b -= .8;
       if (ryadom != null && x[0] === ryadom) b += 2; kand.push([b, k]);
@@ -60,7 +61,7 @@ function iskat(zapros, ryadom, dalshe = true) {
       if (dom) {
         const d = chN(dom), t = []; for (let i = x.s; i < x.s + x[2]; i++) { const n = chN(A.nom[i]); if (n === d) t.push([6, i]); else if (n.startsWith(d) && !/\d/.test(n[d.length])) t.push([1.5 - n.length * .1, i]); }
         t.sort((a, b) => b[0] - a[0]); for (const [z, i] of t.slice(0, z6(t) ? 3 : 4)) { const r = adresDoma(i, k); r.b = b + z + (r.q ? 0 : -6) - (r.q === 4 ? 2 : 0); r.p = x[0]; out.push(r); }
-      } else if (x[1]) out.push({ vid: 'ulica', im: imyaUl(x), gde: mesto(x[0]), q: x[3] ? x[5] || 3 : 0, t: x[3] ? [x[4], x[3]] : null, b: b - (x[3] ? 0 : 5) - 1, p: x[0], domov: x[2] });
+      } else if (x[1]) out.push({ vid: 'ulica', im: imyaUl(x), gde: mesto(x[0], x[6]), q: x[3] ? x[5] || 3 : 0, t: x[3] ? [x[4], x[3]] : null, b: b - (x[3] ? 0 : 5) - 1, p: x[0], domov: x[2] });
     }
     if (!dom) {
       A.pos.forEach((p, k) => { if (!p[3]) return; let b = 0; for (const t of ts) { const a = nachalo(p.w, t) * 3 || nachalo(p.wr, t); if (!a) return; b += a; } if (!ts.some(t => nachalo(p.w, t))) return; out.push({ vid: 'mesto', im: p[0], gde: p[1] || 'Новосибирская область', q: 4, t: [p[4], p[3]], b: b + Math.log10(p[2] + 1) * 2.4 - Math.max(0, p.w.length - ts.length), p: k }); });
