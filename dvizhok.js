@@ -25,8 +25,19 @@ function sobratAdresa(js, bin) {
   }
   for (const p of js.pos) { p.w = slova(p[0].replace(/^\S+\.\s|\s\S+$/, m => /р-н|\.\s/.test(m) ? '' : m)); p.wr = slova(p[1]).filter(w => w !== 'р' && w !== 'н'); }
   for (const o of js.org) o.w = slova(o[0]);
-  A = { ...js, xy, q, N };
+  A = { ...js, xy, q, N }; razvesti();
 }
+// с какого приближения видна организация: сначала то, что ищут чаще
+const RANG = { t: 13, z: 13.5, w: 13.5, h: 14.2, g: 14.2, p: 14.5, a: 14.5, v: 14.8, o: 14.8, k: 14.8, b: 15, e: 14.8, m: 15, s: 15.4, y: 99, d: 13 };
+const RANG2 = { 'аэропорт': 9, 'терминал аэропорта': 11, 'вокзал, станция': 12.5, 'метро': 12.8, 'автовокзал': 12.5, 'торговый центр': 13, 'больница': 13.6, 'супермаркет': 14, 'театр': 14, 'стадион': 14, 'вуз': 14.2, 'банкомат': 16.2, 'туалет': 15.4 };
+function razvesti() {
+  const dom = new Set(), kl = (x, y) => Math.round(x / 9) * 1e7 + Math.round(y / 7); for (let i = 0; i < A.N; i++) if (A.q[i] === 1 || A.q[i] === 2) dom.add(kl(A.xy[2 * i + 1], A.xy[2 * i]));
+  const gr = new Map(); for (const o of A.org) { o.r = RANG2[o[1]] ?? RANG[o[6]] ?? 15.4; const q = kl(o[5] * F, o[4] * F); if (!gr.has(q)) gr.set(q, []); gr.get(q).push(o); }
+  for (const [q, g] of gr) { g.sort((a, b) => a.r - b.r); const u = dom.has(q); g.forEach((o, i) => { if (!u && i === 0) { o.x = o[5]; o.y = o[4]; return; } const n = u ? i : i - 1, kr = Math.floor(n / 6), ug = (n % 6) * 60 + kr * 30 + 90, R = 13 + 11 * kr; o.x = o[5] + Math.cos(ug * Math.PI / 180) * R / (M * COS); o.y = o[4] - Math.sin(ug * Math.PI / 180) * R / M; }); }
+}
+// своё место, добавленное на карте
+function dobavit(im, r, g, lon, lat) { const b = blizhajshij(lon, lat, 90), k = b ? b.p : 0, o = [im, r, k, b ? b.im : '', lat, lon, g]; o.w = slova(im); o.r = 13; o.x = lon; o.y = lat; o.moe = 1; A.org.push(o); return true; }
+function ubrat(im, lon, lat) { const i = A.org.findIndex(o => o.moe && o[0] === im && o[5] === lon && o[4] === lat); if (i >= 0) A.org.splice(i, 1); return i >= 0; }
 function imyaUl(x) {
   if (!x[1]) return ''; if (!x.tip) return x[1];
   const t = { ул: 'ул.', пер: 'пер.', ш: 'ш.', пл: 'пл.', наб: 'наб.', туп: 'туп.', тер: 'тер.', мкр: 'мкр.' }[x.tip] || x.tip;
@@ -38,7 +49,9 @@ const nachalo = (w, t) => { let b = 0; for (const x of w) if (x === t) return 2;
 
 function adresDoma(i, ul) { const x = A.ulic[ul], q = A.q[i]; const t = q === 1 || q === 2 ? [A.xy[2 * i + 1] / F, A.xy[2 * i] / F] : x[3] ? [x[4], x[3]] : null; return { vid: 'dom', im: (imyaUl(x) ? imyaUl(x) + ', ' : '') + A.nom[i], gde: mesto(x[0], x[6]), q: t ? q : 0, t }; }
 
-function iskat(zapros, ryadom, dalshe = true) {
+const SIN = { автомойка: 'мойка', автомойки: 'мойка', мойки: 'мойка', азс: 'заправка', заправки: 'заправка', бензин: 'заправка', кофе: 'кофейня', отель: 'гостиница', отели: 'гостиница', гостиницы: 'гостиница', аптеки: 'аптека', рестораны: 'ресторан', сто: 'автосервис', шиномонтажка: 'шиномонтаж', тц: 'торговый', трц: 'торговый', роддом: 'родильный', жд: 'вокзал' };
+const skm = (a, b) => Math.hypot((a[0] - b[0]) * COS, a[1] - b[1]) * 111.2;
+function iskat(zapros, ryadom, centr, dalshe = true) {
   let s = norm(zapros).replace(/(\d)\s*(корпус|корп\.?|к\.?)\s*(\d)/g, '$1к$3').replace(/(\d)\s*(строение|стр\.?)\s*(\d)/g, '$1с$3').replace(/(\d)\s+([а-д])(?=$|[\s,])/g, '$1$2');
   const vse = s.match(/[а-яa-z0-9]+(?:[\/-][а-яa-z0-9]+)*/g) || []; if (!vse.length) return [];
   const tipy = vse.map(w => TIP[w]).filter(t => t && t !== 'дом'), kl = vse.filter(w => !TIP[w]);
@@ -66,26 +79,27 @@ function iskat(zapros, ryadom, dalshe = true) {
     if (!dom) {
       A.pos.forEach((p, k) => { if (!p[3]) return; let b = 0; for (const t of ts) { const a = nachalo(p.w, t) * 3 || nachalo(p.wr, t); if (!a) return; b += a; } if (!ts.some(t => nachalo(p.w, t))) return; out.push({ vid: 'mesto', im: p[0], gde: p[1] || 'Новосибирская область', q: 4, t: [p[4], p[3]], b: b + Math.log10(p[2] + 1) * 2.4 - Math.max(0, p.w.length - ts.length), p: k }); });
       const ves = { 'вокзал, станция': 5, 'автовокзал': 5, 'терминал аэропорта': 6, 'аэропорт': 8, 'торговый центр': 4, 'больница': 2, 'вуз': 2, 'театр': 2, 'гостиница': 1.5, 'супермаркет': 0 };
-      const vo = vse.flatMap(w => w.split(/[\/-]/)), ot = []; for (const o of A.org) { let b = 0, ok = true; for (const w of vo) { const a = nachalo(o.w, w) || (norm(o[1]).includes(w) && w.length > 3 ? 1.5 : 0) || (nachalo(A.pos[o[2]].w, w) ? .8 : 0); if (!a) { ok = false; break; } b += a * 3; } if (!ok || !vo.some(w => nachalo(o.w, w) || (norm(o[1]).includes(w) && w.length > 3))) continue; ot.push({ vid: 'org', im: o[0], gde: [o[1], o[3], A.pos[o[2]][0]].filter(Boolean).join(', '), q: 1, t: [o[5], o[4]], b: b + (ves[o[1]] || 0) + (/главн/i.test(o[0]) ? 3 : 0) + Math.log10(A.pos[o[2]][2] + 1) * 1.2 - Math.max(0, o.w.length - vo.length) * .6 - (cif.length ? 2 : 0), p: o[2] }); }
-      ot.sort((a, b) => b.b - a.b); out.push(...ot.slice(0, 5));
+      const vo = vse.flatMap(w => w.split(/[\/-]/)).map(w => SIN[w] || w), ot = []; for (const o of A.org) { let b = 0, ok = true; for (const w of vo) { const a = nachalo(o.w, w) || (norm(o[1]).includes(w) && w.length > 3 ? 1.5 : 0) || (nachalo(A.pos[o[2]].w, w) ? .8 : 0); if (!a) { ok = false; break; } b += a * 3; } if (!ok || !vo.some(w => nachalo(o.w, w) || (norm(o[1]).includes(w) && w.length > 3))) continue; if (centr && vo.every(w => norm(o[1]).includes(w) && w.length > 2)) { ot.push({ vid: 'org', im: o[0], rub: o[1], gde: [o[3], A.pos[o[2]][0]].filter(Boolean).join(', '), q: 1, t: [o[5], o[4]], b: 16 + ((ves[o[1]] || 0) > 3 ? ves[o[1]] * 2 - skm(centr, [o[5], o[4]]) * .25 + (/главн/i.test(o[0]) ? 4 : 0) : -skm(centr, [o[5], o[4]])), p: o[2], km: skm(centr, [o[5], o[4]]) }); continue; } ot.push({ vid: 'org', im: o[0], rub: o[1], gde: [o[1], o[3], A.pos[o[2]][0]].filter(Boolean).join(', '), q: 1, t: [o[5], o[4]], b: b + (ves[o[1]] || 0) + (/главн/i.test(o[0]) ? 3 : 0) + Math.log10(A.pos[o[2]][2] + 1) * 1.2 - Math.max(0, o.w.length - vo.length) * .6 - (cif.length ? 2 : 0) - (centr ? Math.min(9, skm(centr, [o[5], o[4]]) * .45) * ((ves[o[1]] || 0) > 3 ? .15 : 1) : 0), p: o[2], km: centr ? skm(centr, [o[5], o[4]]) : null }); }
+      ot.sort((a, b) => b.b - a.b); out.push(...ot.slice(0, 7));
     }
   }
-  if (varianty.length > 1 && !out.length && dalshe) { const r = iskat(varianty[0][0].join(' '), ryadom, false).filter(x => x.vid === 'ulica'); return r.map(x => ({ ...x, netDoma: varianty[0][1] })); }
+  if (varianty.length > 1 && !out.length && dalshe) { const r = iskat(varianty[0][0].join(' '), ryadom, centr, false).filter(x => x.vid === 'ulica'); return r.map(x => ({ ...x, netDoma: varianty[0][1] })); }
   out.sort((a, b) => b.b - a.b);
-  return out.filter(r => { const k = r.im + '|' + r.gde; if (bylo.has(k)) return false; bylo.add(k); return true; }).slice(0, 7);
+  return out.filter(r => { const k = r.im + '|' + r.gde + (r.vid === 'org' ? r.t : ''); if (bylo.has(k)) return false; bylo.add(k); return true; }).slice(0, 7);
 }
 const z6 = t => t.length && t[0][0] === 6;
 
 function blizhajshij(lon, lat, pred = 120) {
   let bi = -1, bd = pred * pred; const X = lon * F, Y = lat * F, k = M / F, kc = k * COS, dy0 = pred / k;
   for (let i = 0; i < A.N; i++) { const dy = A.xy[2 * i] - Y; if (dy > dy0 || dy < -dy0 || !A.q[i] || A.q[i] > 2) continue; const a = dy * k, b = (A.xy[2 * i + 1] - X) * kc, d = a * a + b * b; if (d < bd) { bd = d; bi = i; } }
-  if (bi < 0) return null; return { ...adresDoma(bi, ulDoma(bi)), m: Math.round(Math.sqrt(bd)) };
+  if (bi < 0) return null; const ub = ulDoma(bi); return { ...adresDoma(bi, ub), p: A.ulic[ub][0], m: Math.round(Math.sqrt(bd)) };
 }
 function ulDoma(i) { let a = 0, b = A.ulic.length - 1; while (a < b) { const c = (a + b + 1) >> 1; if (A.ulic[c].s <= i) a = c; else b = c - 1; } return a; }
-function vOkne(z, y, v, s, pred = 2500) {
+function vOkne(z, y, v, s, zum, pred = 7000) {
   const d = [], X0 = z * F, X1 = v * F, Y0 = y * F, Y1 = s * F, xy = A.xy, vid = new Set();
-  for (let i = 0; i < A.N && d.length < pred; i++) { const Y = xy[2 * i]; if (Y < Y0 || Y > Y1) continue; const X = xy[2 * i + 1]; if (X < X0 || X > X1) continue; const q = A.q[i]; if (q !== 1 && q !== 2) continue; const k = A.nom[i] + '|' + (X >> 3) + '|' + (Y >> 3); if (vid.has(k)) continue; vid.add(k); d.push([X / F, Y / F, A.nom[i], q]); }
-  return { d, o: A.org.filter(o => o[5] > z && o[5] < v && o[4] > y && o[4] < s).slice(0, 600).map(o => [o[5], o[4], o[0], o[1]]) };
+  if (zum >= 14.4) for (let i = 0; i < A.N && d.length < pred; i++) { const Y = xy[2 * i]; if (Y < Y0 || Y > Y1) continue; const X = xy[2 * i + 1]; if (X < X0 || X > X1) continue; const q = A.q[i]; if (q !== 1 && q !== 2) continue; const k = A.nom[i] + '|' + (X >> 3) + '|' + (Y >> 3); if (vid.has(k)) continue; vid.add(k); d.push([X / F, Y / F, A.nom[i], q]); }
+  const o = []; for (const q of A.org) if (q.r <= zum && q.x > z && q.x < v && q.y > y && q.y < s) o.push([q.x, q.y, q[0], q[6], q.r, q[1], q[3] || '', q[5], q[4], q.moe || 0, A.pos[q[2]][0]]);
+  return { d, o: o.length > 2500 ? o.sort((a, b) => a[4] - b[4]).slice(0, 2500) : o };
 }
 
 function sobratDorogi(b) {
@@ -132,19 +146,51 @@ function put(A1, B1) {
   }
   if (luch === Infinity) return null;
   const cel = []; if (!pryamo) { for (let s = posl; s >= 0; s = ot[s]) cel.push(s); cel.reverse(); }
-  const li = [S.p]; let m = 0; const po = new Map(); const { st, x, y } = G;
-  const kus = (s, f0, f1) => { const j = s >> 1, L = dl[j] / 10, d = L * Math.abs(f1 - f0); m += d; po.set(G.im[j], (po.get(G.im[j]) || 0) + d); const pt = []; let q = 0, S2 = 0; for (let k = st[j]; k < st[j + 1] - 1; k++) S2 += Math.hypot((x[k + 1] - x[k]) * KX, (y[k + 1] - y[k]) * KY); for (let k = st[j]; k < st[j + 1]; k++) { if (k > st[j]) q += Math.hypot((x[k] - x[k - 1]) * KX, (y[k] - y[k - 1]) * KY); pt.push([q / (S2 || 1), x[k] / F, y[k] / F]); } const lo = Math.min(f0, f1), hi = Math.max(f0, f1), w = pt.filter(p => p[0] > lo && p[0] < hi || p[0] === lo && lo === 0 || p[0] === hi && hi === 1).map(p => [p[1], p[2]]); if (f1 < f0) w.reverse(); li.push(...w); };
+  const li = [S.p], sk = [0], uz = []; let m = 0; const po = new Map(); const { st, x, y } = G;
+  const kus = (s, f0, f1) => {
+    const j = s >> 1, L = dl[j] / 10, d = L * Math.abs(f1 - f0), sp = Math.max(3, Math.min(28, dl[j] / vr[j])); m += d; po.set(G.im[j], (po.get(G.im[j]) || 0) + d); const pt = []; let q = 0, S2 = 0;
+    for (let k = st[j]; k < st[j + 1] - 1; k++) S2 += Math.hypot((x[k + 1] - x[k]) * KX, (y[k + 1] - y[k]) * KY);
+    for (let k = st[j]; k < st[j + 1]; k++) { if (k > st[j]) q += Math.hypot((x[k] - x[k - 1]) * KX, (y[k] - y[k - 1]) * KY); pt.push([q / (S2 || 1), x[k] / F, y[k] / F]); }
+    const lo = Math.min(f0, f1), hi = Math.max(f0, f1), w = pt.filter(p => p[0] > lo && p[0] < hi || p[0] === lo && lo === 0 || p[0] === hi && hi === 1).map(p => [p[1], p[2]]); if (f1 < f0) w.reverse();
+    for (const p of w) { const e = li[li.length - 1]; if (e[0] === p[0] && e[1] === p[1]) { sk[sk.length - 1] ||= sp; continue; } li.push(p); sk.push(sp); }
+  };
   if (pryamo) kus(2 * S.j + (pryamo < 0 ? 1 : 0), S.f, T.f);
-  else { cel.forEach((s, i) => kus(s, i ? (s & 1 ? 1 : 0) : S.f, s & 1 ? 0 : 1)); kus(kuda, kuda & 1 ? 1 : 0, T.f); }
-  li.push(T.p);
+  else { const c2 = [...cel, kuda]; cel.forEach((s, i) => { kus(s, i ? (s & 1 ? 1 : 0) : S.f, s & 1 ? 0 : 1); uz.push([li.length - 1, s, c2[i + 1]]); }); kus(kuda, kuda & 1 ? 1 : 0, T.f); }
+  li.push(T.p); sk.push(sk[sk.length - 1]); sk[0] = sk[1];
   const ul = [...po].filter(q => q[0] && q[1] > m * .1).sort((a, b) => b[1] - a[1]).slice(0, 3).map(q => q[0]);
-  const por = []; for (const s of cel) { const w = G.im[s >> 1]; if (ul.includes(w) && !por.includes(w)) por.push(w); } 
-  return { m: Math.round(m), s: Math.round(luch / 10), li, ul: por.map(i => G.imena[i]), dA: Math.round(S.m), dB: Math.round(T.m), posm };
+  const por = []; for (const s of cel) { const w = G.im[s >> 1]; if (ul.includes(w) && !por.includes(w)) por.push(w); }
+  return { m: Math.round(m), s: Math.round(luch / 10), li, sk, mn: manevry(uz, li), ul: por.map(i => G.imena[i]), dA: Math.round(S.m), dB: Math.round(T.m), posm };
+}
+const az = (a, b) => Math.atan2((b[0] - a[0]) * COS, b[1] - a[1]) * 180 / Math.PI, ugol = a => ((a + 540) % 360 + 360) % 360 - 180;
+// направление в начале (kon = 0) или в конце (kon = 1) отрезка, по первым 18 метрам
+function napr(s, kon) {
+  const j = s >> 1, a = G.st[j], b = G.st[j + 1] - 1, vp = !(s & 1), nach = kon ? (vp ? b : a) : (vp ? a : b), sh = nach === a ? 1 : -1; let d = 0, i = nach;
+  while (i + sh >= a && i + sh <= b && d < 18) { d += Math.hypot((G.x[i + sh] - G.x[i]) * KX, (G.y[i + sh] - G.y[i]) * KY); i += sh; }
+  const p = [G.x[nach] / F, G.y[nach] / F], q = [G.x[i] / F, G.y[i] / F]; return kon ? az(q, p) : az(p, q);
+}
+// повороты: [номер точки в линии, вид, улица после, номер съезда]
+function manevry(uz, li) {
+  const { c, l, a, v, ow, im, imena } = G, kon = s => s & 1 ? a[s >> 1] : v[s >> 1], krug = s => ow[s >> 1] === 2, r = []; let k = null;
+  const ulica = n => { for (let i = n; i < Math.min(n + 5, uz.length); i++) { const w = imena[im[uz[i][2] >> 1]]; if (w) return w; } return ''; };
+  uz.forEach(([i, s, q], n) => {
+    if (!krug(s) && krug(q)) { k = { i, n: 0, a: napr(s, 1) }; return; }
+    if (k) { const u = kon(s); let vy = false; for (let e = c[u]; e < c[u + 1]; e++) if (!krug(l[e])) vy = true; if (vy) k.n++; if (!krug(q)) { r.push([k.i, 'krug', ulica(n), k.n, ugol(napr(q, 0) - k.a)]); k = null; } return; }
+    const u = kon(s), vh = napr(s, 1), t = ugol(napr(q, 0) - vh); if ((q ^ 1) === s) { r.push([i, 'razv', ulica(n), 0, 180]); return; }
+    const dr = []; for (let e = c[u]; e < c[u + 1]; e++) if (l[e] !== q && (l[e] ^ 1) !== s) dr.push(ugol(napr(l[e], 0) - vh)); if (!dr.length) return;
+    const A1 = Math.abs(t), izm = im[s >> 1] !== im[q >> 1]; let w = '';
+    if (A1 < 28) { const b = dr.filter(x => Math.abs(x) < 40).sort((x, y) => Math.abs(x) - Math.abs(y))[0]; if (b !== undefined && Math.abs(t - b) < 50 && (izm || A1 > Math.abs(b) + 6)) w = t < b ? 'levee' : 'pravee'; }
+    else if (A1 < 52) w = dr.some(x => Math.abs(x) < A1 - 8) || izm ? (t < 0 ? 'levee' : 'pravee') : ''; else if (A1 < 158) w = t < 0 ? 'levo' : 'pravo'; else w = 'razv';
+    if (w) r.push([i, w, ulica(n), 0, t]);
+  });
+  // два поворота подряд на разделённой дороге - это одно действие водителя
+  const g = []; const met = (i, j) => { let d = 0; for (; i < j; i++) d += Math.hypot((li[i + 1][0] - li[i][0]) * COS, li[i + 1][1] - li[i][1]) * M; return d; };
+  for (const e of r) { const p = g[g.length - 1]; if (p && p[1] !== 'krug' && e[1] !== 'krug' && met(p[0], e[0]) < 38) { const t = p[4] + e[4]; g.pop(); if (Math.abs(t) > 150) g.push([p[0], 'razv', e[2], 0, t]); else if (Math.abs(t) > 52) g.push([p[0], t < 0 ? 'levo' : 'pravo', e[2], 0, t]); else if (Math.abs(t) > 20) g.push([p[0], t < 0 ? 'levee' : 'pravee', e[2], 0, t]); } else g.push(e); }
+  return g.map(e => e.slice(0, 4));
 }
 if (V_BRAUZERE) {
   let g = 0; const sh = () => postMessage({ hod: ++g });
-  const ad = Promise.all([raspakovat('dannye/adresa.json.gz', sh), raspakovat('dannye/tochki.bin.gz', sh)]).then(([a, b]) => { sobratAdresa(JSON.parse(new TextDecoder().decode(a)), b); postMessage({ adresa: A.itog }); });
-  const dr = raspakovat('dannye/dorogi.bin.gz', sh).then(b => { sobratDorogi(b); postMessage({ dorogi: true }); });
+  const ad = Promise.all([raspakovat('dannye/adresa.json.gz?v=2', sh), raspakovat('dannye/tochki.bin.gz?v=2', sh)]).then(([a, b]) => { sobratAdresa(JSON.parse(new TextDecoder().decode(a)), b); postMessage({ adresa: A.itog }); });
+  const dr = raspakovat('dannye/dorogi.bin.gz?v=2', sh).then(b => { sobratDorogi(b); postMessage({ dorogi: true }); });
   Promise.all([ad, dr]).catch(e => postMessage({ oshibka: String(e) }));
-  onmessage = async ({ data: { id, chto, a } }) => { try { await (chto === 'put' ? dr : ad); postMessage({ id, r: { iskat, blizhajshij, vOkne, put }[chto](...a) }); } catch (e) { postMessage({ id, r: null, e: String(e) }); } };
-} else module.exports = { sobratAdresa, sobratDorogi, iskat, blizhajshij, vOkne, put, kDoroge, get A() { return A; }, get G() { return G; } };
+  onmessage = async ({ data: { id, chto, a } }) => { try { await (chto === 'put' ? dr : ad); postMessage({ id, r: { iskat, blizhajshij, vOkne, put, dobavit, ubrat }[chto](...a) }); } catch (e) { postMessage({ id, r: null, e: String(e) }); } };
+} else module.exports = { sobratAdresa, sobratDorogi, iskat, blizhajshij, vOkne, put, dobavit, ubrat, kDoroge, get A() { return A; }, get G() { return G; } };

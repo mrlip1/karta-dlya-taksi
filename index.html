@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Карта для такси, Новосибирская область</title><meta name="description" content="Пример: дома с номерами из ГАР, поиск адреса и маршрут по дорогам. Всё на своих файлах, без чужих сервисов.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%23ffc21a' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23171a1f' d='M0 2h2v2H0zm4 0h2v2H4zM2 4h2v2H2zm4 0h2v2H6z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="lib/maplibre-gl.css"><link rel="stylesheet" href="stil.css"></head><body>
+<link rel="stylesheet" href="lib/maplibre-gl.css"><link rel="stylesheet" href="stil.css?v=2"></head><body>
 <div id="k" aria-label="Карта Новосибирской области"></div>
 <main id="p">
  <form id="f" autocomplete="off">
@@ -10,9 +10,12 @@
   <div class="pole"><i class="tB" aria-hidden="true"></i><input id="B" type="text" inputmode="search" enterkeyhint="search" placeholder="Куда" aria-label="Куда"><button type="button" class="x" data-x="B" aria-label="Убрать адрес назначения" hidden>×</button></div>
  </form>
  <ul id="s" role="listbox" hidden></ul>
- <div id="m" hidden aria-live="polite"><p class="it"><b id="km"></b><b id="mi"></b></p><p id="ch"></p><p id="pr"></p></div>
- <div id="n"><p>Попробуйте:</p><button type="button" data-a="Новосибирск-Главный" data-b="Толмачёво аэропорт">Вокзал - аэропорт</button><button type="button" data-a="Красный проспект 25" data-b="Морской проспект 2">Центр - Академгородок</button><button type="button" data-a="Титова 200/1" data-b="Бердск Ленина 12">Титова, 200/1 - Бердск</button><p class="ps">Или нажмите на карту.</p></div>
+ <div id="m" hidden aria-live="polite"><p class="it"><b id="km"></b><b id="mi"></b></p><p id="ch"></p><p id="pr"></p><div id="go" hidden><button type="button" id="ed">Показать поездку</button><button type="button" id="gps">Ехать по GPS</button></div></div>
+ <div id="n"><p>Найти рядом</p><div id="ry"><button type="button">Мойка</button><button type="button">Заправка</button><button type="button">Кафе</button><button type="button">Аптека</button><button type="button">Шиномонтаж</button><button type="button">Гостиница</button></div><p>Готовые маршруты</p><button type="button" data-a="Новосибирск-Главный" data-b="Толмачёво аэропорт">Вокзал - аэропорт</button><button type="button" data-a="Красный проспект 25" data-b="Морской проспект 2">Центр - Академгородок</button><button type="button" data-a="Титова 200/1" data-b="Бердск Ленина 12">Титова, 200/1 - Бердск</button><p class="ps">Или нажмите на дом, место или любую точку.</p></div>
  <details id="o"><summary>Что внутри примера</summary><div id="ot"></div></details>
 </main>
+<section id="nv" hidden aria-live="polite"><div id="ns"></div><div><b id="nd"></b><span id="nu"></span></div></section>
+<section id="nn" hidden><div id="sk"><b>0</b><span>км/ч</span></div><div id="no"><b id="nm"></b><span id="nk"></span></div><button type="button" id="nx">×1</button><button type="button" id="ng" aria-label="Голос" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="zv" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="nz" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button type="button" id="nc">Стоп</button></section>
+<button type="button" id="nb" hidden>К машине</button>
 <p id="z" role="status">Загружаю адреса и дороги</p>
-<script src="lib/maplibre-gl.js"></script><script src="lib/pmtiles.js"></script><script src="karta.js"></script><script src="ekran.js"></script></body></html>
+<script src="lib/maplibre-gl.js"></script><script src="lib/pmtiles.js"></script><script src="karta.js?v=2"></script><script src="ekran.js?v=2"></script><script src="nav.js?v=2"></script></body></html>
