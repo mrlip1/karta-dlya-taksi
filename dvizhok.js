@@ -24,15 +24,15 @@ function sobratAdresa(js, bin) {
     x.wt = x[6] ? slova(x[6]).filter(w => !/^(тер|снт|днт|ст|сдт|нст)$/.test(w)) : [];
   }
   for (const p of js.pos) { p.w = slova(p[0].replace(/^\S+\.\s|\s\S+$/, m => /р-н|\.\s/.test(m) ? '' : m)); p.wr = slova(p[1]).filter(w => w !== 'р' && w !== 'н'); }
-  for (const o of js.org) o.w = slova(o[0]);
+  for (const o of js.org) { o[0] = o[0].replace(/[\uFFFD\p{Extended_Pictographic}]/gu, '').trim(); o.w = slova(o[0]); }
   A = { ...js, xy, q, N }; razvesti();
 }
 // с какого приближения видна организация: сначала то, что ищут чаще
 const RANG = { t: 13, z: 13.5, w: 13.5, h: 14.2, g: 14.2, p: 14.5, a: 14.5, v: 14.8, o: 14.8, k: 14.8, b: 15, e: 14.8, m: 15, s: 15.4, y: 99, d: 13 };
-const RANG2 = { 'аэропорт': 9, 'терминал аэропорта': 11, 'вокзал, станция': 12.5, 'метро': 12.8, 'автовокзал': 12.5, 'торговый центр': 13, 'больница': 13.6, 'супермаркет': 14, 'театр': 14, 'стадион': 14, 'вуз': 14.2, 'банкомат': 16.2, 'туалет': 15.4 };
+const RANG2 = { 'аэропорт': 9, 'терминал аэропорта': 11, 'вокзал, станция': 12.5, 'метро': 11, 'автовокзал': 12.5, 'торговый центр': 13, 'больница': 13.6, 'супермаркет': 14, 'театр': 14, 'стадион': 14, 'вуз': 14.2, 'банкомат': 16.2, 'туалет': 15.4 };
 function razvesti() {
   const dom = new Set(), kl = (x, y) => Math.round(x / 9) * 1e7 + Math.round(y / 7); for (let i = 0; i < A.N; i++) if (A.q[i] === 1 || A.q[i] === 2) dom.add(kl(A.xy[2 * i + 1], A.xy[2 * i]));
-  const gr = new Map(); for (const o of A.org) { o.r = RANG2[o[1]] ?? RANG[o[6]] ?? 15.4; const q = kl(o[5] * F, o[4] * F); if (!gr.has(q)) gr.set(q, []); gr.get(q).push(o); }
+  const gr = new Map(); for (const o of A.org) { if (o[1] === 'метро') o[6] = 'M'; o.r = RANG2[o[1]] ?? RANG[o[6]] ?? 15.4; const q = kl(o[5] * F, o[4] * F); if (!gr.has(q)) gr.set(q, []); gr.get(q).push(o); }
   for (const [q, g] of gr) { g.sort((a, b) => a.r - b.r); const u = dom.has(q); g.forEach((o, i) => { if (!u && i === 0) { o.x = o[5]; o.y = o[4]; return; } const n = u ? i : i - 1, kr = Math.floor(n / 6), ug = (n % 6) * 60 + kr * 30 + 90, R = 13 + 11 * kr; o.x = o[5] + Math.cos(ug * Math.PI / 180) * R / (M * COS); o.y = o[4] - Math.sin(ug * Math.PI / 180) * R / M; }); }
 }
 // своё место, добавленное на карте
@@ -95,9 +95,9 @@ function blizhajshij(lon, lat, pred = 120) {
   if (bi < 0) return null; const ub = ulDoma(bi); return { ...adresDoma(bi, ub), p: A.ulic[ub][0], m: Math.round(Math.sqrt(bd)) };
 }
 function ulDoma(i) { let a = 0, b = A.ulic.length - 1; while (a < b) { const c = (a + b + 1) >> 1; if (A.ulic[c].s <= i) a = c; else b = c - 1; } return a; }
-function vOkne(z, y, v, s, zum, pred = 7000) {
+function vOkne(z, y, v, s, zum, pred = 12000) {
   const d = [], X0 = z * F, X1 = v * F, Y0 = y * F, Y1 = s * F, xy = A.xy, vid = new Set();
-  if (zum >= 14.4) for (let i = 0; i < A.N && d.length < pred; i++) { const Y = xy[2 * i]; if (Y < Y0 || Y > Y1) continue; const X = xy[2 * i + 1]; if (X < X0 || X > X1) continue; const q = A.q[i]; if (q !== 1 && q !== 2) continue; const k = A.nom[i] + '|' + (X >> 3) + '|' + (Y >> 3); if (vid.has(k)) continue; vid.add(k); d.push([X / F, Y / F, A.nom[i], q]); }
+  if (zum >= 13.5) for (let i = 0; i < A.N && d.length < pred; i++) { const Y = xy[2 * i]; if (Y < Y0 || Y > Y1) continue; const X = xy[2 * i + 1]; if (X < X0 || X > X1) continue; const q = A.q[i]; if (q !== 1 && q !== 2) continue; const k = A.nom[i] + '|' + (X >> 3) + '|' + (Y >> 3); if (vid.has(k)) continue; vid.add(k); d.push([X / F, Y / F, A.nom[i], q]); }
   const o = []; for (const q of A.org) if (q.r <= zum && q.x > z && q.x < v && q.y > y && q.y < s) o.push([q.x, q.y, q[0], q[6], q.r, q[1], q[3] || '', q[5], q[4], q.moe || 0, A.pos[q[2]][0]]);
   return { d, o: o.length > 2500 ? o.sort((a, b) => a[4] - b[4]).slice(0, 2500) : o };
 }

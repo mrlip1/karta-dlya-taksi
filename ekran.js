@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), ch = n => n.toLocaleString('ru-RU'), baza = location.href.replace(/[^/]*([?#].*)?$/, '');
 const ch1 = (n, a, b, c) => ch(n) + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c);
 // связь с расчётом
-const W = new Worker('dvizhok.js?v=2'), zhdut = new Map(); let nz = 0, itog;
+const W = new Worker('dvizhok.js?v=3'), zhdut = new Map(); let nz = 0, itog;
 const spros = (chto, ...a) => new Promise(r => { zhdut.set(++nz, r); W.postMessage({ id: nz, chto, a }); });
 W.onmessage = ({ data: d }) => { if (d.id) { zhdut.get(d.id)?.(d.r); zhdut.delete(d.id); } else if (d.adresa) { itog = d.adresa; vnutri(); moi().forEach(x => spros('dobavit', ...x)); nomera(); } else if (d.dorogi) $('#z').hidden = true; else if (d.oshibka) $('#z').textContent = 'Не загрузились данные. Обновите страницу'; };
 W.onerror = () => $('#z').textContent = 'Браузер не смог запустить расчёт. Обновите его или откройте в другом';
@@ -17,7 +17,7 @@ const uzko = () => innerWidth <= 640;
 // номера домов и места: берём с запасом вокруг экрана и не просим заново, пока не вышли за него
 let bylo = null, zanyato = false;
 async function nomera() {
-  if (!itog || !k.getSource('d')) return; if (zanyato) { zanyato = 2; return; }
+  if (!itog || !k.getSource('d') || !k.hasImage('i-v')) return; if (zanyato) { zanyato = 2; return; }
   const z = k.getZoom(), e = N_oblast(), d = Math.floor(z * 4) / 4; if (z < 9) { if (bylo) { k.getSource('d').setData(fc([])); k.getSource('o').setData(fc([])); bylo = null; } return; }
   if (bylo && bylo[4] === d && e[0] >= bylo[0] && e[1] >= bylo[1] && e[2] <= bylo[2] && e[3] <= bylo[3]) return;
   const dx = (e[2] - e[0]) * .3, dy = (e[3] - e[1]) * .3, o = [e[0] - dx, e[1] - dy, e[2] + dx, e[3] + dy, d]; zanyato = true; const r = await spros('vOkne', ...o.slice(0, 4), d); bylo = o;
@@ -25,7 +25,7 @@ async function nomera() {
   const esh = zanyato === 2; zanyato = false; if (esh) nomera();
 }
 const N_oblast = () => { if (window.N && N.li) { const [x, y] = N.mesto, r = .011; return [x - r * 1.7, y - r, x + r * 1.7, y + r]; } const b = k.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; };
-k.on('moveend', nomera); for (const q of ['dragstart', 'zoomstart']) k.on(q, e => { if (e.originalEvent) document.body.classList.add('dv'); }); k.on('load', () => { znaki(k); nomera(); });
+k.on('moveend', nomera); for (const q of ['dragstart', 'zoomstart']) k.on(q, e => { if (e.originalEvent) document.body.classList.add('dv'); }); k.on('load', async () => { await znaki(k); nomera(); });
 // точки и маршрут
 function postavit(q, r, hod = true) {
   T[q] = r; $('#' + q).value = r ? r.im + (r.vid === 'dom' || r.vid === 'ulica' ? ', ' + r.gde.split(',')[0].replace(/^(г|рп|с|п|д)\.\s/, '') : '') : ''; $(`[data-x=${q}]`).hidden = !r; M[q]?.remove(); M[q] = null;
