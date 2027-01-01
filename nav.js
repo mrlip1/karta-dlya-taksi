@@ -19,11 +19,17 @@ function prinyat(r) {
   N.li = r.li; N.sk = r.sk; N.cu = [0]; N.cm = [0]; const Y = l => Math.log(Math.tan(Math.PI / 4 + l * Math.PI / 360)) * 180 / Math.PI;
   for (let i = 1; i < r.li.length; i++) { const a = r.li[i - 1], b = r.li[i]; N.cu.push(N.cu[i - 1] + dist(a, b)); N.cm.push(N.cm[i - 1] + Math.hypot(b[0] - a[0], Y(b[1]) - Y(a[1]))); }
   N.L = N.cu[N.cu.length - 1]; N.kv = r.s / Math.max(1, vremya(0)); N.mn = r.mn.map(([i, t, u, n]) => ({ d: N.cu[i], t, u, n })); N.mn.push({ d: N.L, t: 'finish', u: T.B ? T.B.im : '' });
-  N.s = 0; N.sg = 0; N.skazano = {}; N.mesto = r.li[0];
+  N.s = 0; N.sg = 0; N.skazano = {}; N.mesto = r.li[0]; N.kam = []; kamery(r.li);
 }
 function vremya(s) { let t = 0; for (let i = N.li.length - 1; i > 0 && N.cu[i] > s; i--) t += (N.cu[i] - Math.max(s, N.cu[i - 1])) / (N.sk[i] || 8); return t; }
 function gde(s) { s = Math.max(0, Math.min(N.L, s)); let a = 0, b = N.cu.length - 1; while (a < b - 1) { const c = (a + b) >> 1; if (N.cu[c] <= s) a = c; else b = c; } const d = N.cu[b] - N.cu[a], t = d ? (s - N.cu[a]) / d : 0; return { i: b, p: [N.li[a][0] + (N.li[b][0] - N.li[a][0]) * t, N.li[a][1] + (N.li[b][1] - N.li[a][1]) * t], m: N.cm[a] + (N.cm[b] - N.cm[a]) * t }; }
 function kurs() { const a = gde(N.s - 5).p, b = gde(N.s + 11).p; return dist(a, b) < 1 ? N.kr : Math.atan2((b[0] - a[0]) * KC, b[1] - a[1]) * 180 / Math.PI; }
+// камеры у самой дороги, по ходу
+let KAM = null; async function kamery(li) {
+  KAM ||= await spros('kamery'); if (N.li !== li) return; const o = [];
+  for (const [x, y, v] of KAM) { let bd = 22, bs = -1; for (let i = 1; i < li.length; i++) { const a = li[i - 1], b = li[i]; if (Math.abs(a[1] - y) > .02 && Math.abs(b[1] - y) > .02) continue; const p = (b[0] - a[0]) * KC, q = b[1] - a[1], l = p * p + q * q, t = l ? Math.max(0, Math.min(1, ((x - a[0]) * KC * p + (y - a[1]) * q) / l)) : 0, d = dist([x, y], [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); if (d < bd) { bd = d; bs = N.cu[i - 1] + (N.cu[i] - N.cu[i - 1]) * t; } } if (bs >= 0) o.push({ d: bs, v }); }
+  N.kam = o.sort((a, b) => a.d - b.d).filter((q, i, w) => !i || q.d - w[i - 1].d > 60);
+}
 const dalshe = () => N.mn.find(x => x.d > N.s - 4) || N.mn[N.mn.length - 1];
 
 function skazat(t) { if (!N.zv || !('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ru-RU'; const g = speechSynthesis.getVoices().find(v => /^ru/i.test(v.lang)); if (g) u.voice = g; speechSynthesis.speak(u); }
@@ -34,6 +40,7 @@ function podskazki(v) {
   $('#nu').textContent = (m.t === 'krug' ? `По кругу, ${m.n}-й съезд` : m.t === 'finish' ? 'До места' : SLOVO[m.t]) + (m.u ? ', ' + m.u.replace(/[«»]/g, '') : '');
   if (b < 1 && d > 150 && d < Math.max(320, v * 15 * N.x)) { N.skazano[kl] = 1; skazat('Через ' + (d >= 950 ? 'один километр' : Math.round(d / 50) * 50 + ' метров') + ' ' + fraza(m)); }
   else if (b < 2 && d < Math.max(32, v * 3.6 * N.x)) { N.skazano[kl] = 2; skazat(m.t === 'finish' ? 'Вы на месте' : fraza(m)[0].toUpperCase() + fraza(m).slice(1)); }
+  const c = N.kam.find(q => q.d > N.s - 3), dk = c ? c.d - N.s : 1e9, kk = $('#kk'); kk.hidden = dk > Math.max(400, v * 20); if (!kk.hidden) { const nv = $('#nv'); kk.style.top = nv.offsetTop + nv.offsetHeight + 8 + 'px'; kk.querySelector('b').textContent = c.v || '!'; kk.querySelector('span').textContent = 'камера, ' + metry(Math.max(0, dk)); if (!c.s && dk < Math.max(300, v * 14 * N.x)) { c.s = 1; if (b > 0 || d > 250) skazat('Впереди камера' + (c.v ? ', ' + c.v : '')); } }
   const t = vremya(N.s) * N.kv, mi = Math.max(1, Math.round(t / 60)), pr = new Date(Date.now() + t * 1000); $('#nm').textContent = mi < 60 ? mi + ' мин' : Math.floor(mi / 60) + ' ч ' + mi % 60 + ' мин';
   $('#nk').textContent = metry(N.L - N.s) + ', в ' + pr.getHours() + ':' + String(pr.getMinutes()).padStart(2, '0'); $('#sk b').textContent = Math.round(v * 3.6);
 }
@@ -62,7 +69,7 @@ function nachat(r, gps) {
 function risovat(r) { k.getSource('m').setData(fc([li('put', r.li)])); }
 function stop() {
   clearTimeout(N.konec); cancelAnimationFrame(kadr); if (N.sl != null) navigator.geolocation.clearWatch(N.sl); N.sl = null; N.li = null; N.gps = false; N.wl?.release?.().catch(() => {}); N.wl = null; window.speechSynthesis?.cancel(); marker.remove(); document.body.classList.remove('edet');
-  $('#nv').hidden = $('#nn').hidden = $('#nb').hidden = true; k.setPaintProperty('put', 'line-gradient', undefined); k.setLayoutProperty('doma3', 'visibility', 'none'); for (const q in M) M[q]?.getElement().style.removeProperty('display');
+  $('#nv').hidden = $('#nn').hidden = $('#nb').hidden = $('#kk').hidden = true; k.setPaintProperty('put', 'line-gradient', undefined); k.setLayoutProperty('doma3', 'visibility', 'none'); for (const q in M) M[q]?.getElement().style.removeProperty('display');
   k.easeTo({ pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 600 }); setTimeout(() => marsh(true), 650);
 }
 let tz = 0; const soob = (t, ms = 3200) => { clearTimeout(tz); $('#z').textContent = t; $('#z').hidden = false; tz = setTimeout(() => $('#z').hidden = true, ms); };

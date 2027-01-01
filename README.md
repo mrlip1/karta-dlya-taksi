@@ -4,6 +4,7 @@
 
 - `dannye/karta.pmtiles` - карта, 86 МБ; `dannye/doma.pmtiles` - контуры домов, 14 МБ;
 - `dannye/adresa.json.gz`, `dannye/tochki.bin.gz` - 571 174 адреса, точки домов, организации;
+- `dannye/podezdy.json.gz` - 4 648 подъездов с номерами и квартирами, остановки, камеры;
 - `dannye/dorogi.bin.gz` - дороги для расчёта маршрута;
 - `nav.js` - поездка: показ и езда по GPS.
 
