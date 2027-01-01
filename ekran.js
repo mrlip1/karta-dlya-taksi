@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), ch = n => n.toLocaleString('ru-RU'), baza = location.href.replace(/[^/]*([?#].*)?$/, '');
 const ch1 = (n, a, b, c) => ch(n) + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c);
 // связь с расчётом
-const W = new Worker('dvizhok.js?v=3'), zhdut = new Map(); let nz = 0, itog;
+const W = new Worker('dvizhok.js?v=5'), zhdut = new Map(); let nz = 0, itog;
 const spros = (chto, ...a) => new Promise(r => { zhdut.set(++nz, r); W.postMessage({ id: nz, chto, a }); });
 W.onmessage = ({ data: d }) => { if (d.id) { zhdut.get(d.id)?.(d.r); zhdut.delete(d.id); } else if (d.adresa) { itog = d.adresa; vnutri(); moi().forEach(x => spros('dobavit', ...x)); nomera(); } else if (d.dorogi) $('#z').hidden = true; else if (d.oshibka) $('#z').textContent = 'Не загрузились данные. Обновите страницу'; };
 W.onerror = () => $('#z').textContent = 'Браузер не смог запустить расчёт. Обновите его или откройте в другом';

@@ -190,7 +190,7 @@ function manevry(uz, li) {
 if (V_BRAUZERE) {
   let g = 0; const sh = () => postMessage({ hod: ++g });
   const ad = Promise.all([raspakovat('dannye/adresa.json.gz?v=2', sh), raspakovat('dannye/tochki.bin.gz?v=2', sh)]).then(([a, b]) => { sobratAdresa(JSON.parse(new TextDecoder().decode(a)), b); postMessage({ adresa: A.itog }); });
-  const dr = raspakovat('dannye/dorogi.bin.gz?v=2', sh).then(b => { sobratDorogi(b); postMessage({ dorogi: true }); });
+  const dr = raspakovat('dannye/dorogi.bin.gz?v=5', sh).then(b => { sobratDorogi(b); postMessage({ dorogi: true }); });
   Promise.all([ad, dr]).catch(e => postMessage({ oshibka: String(e) }));
   onmessage = async ({ data: { id, chto, a } }) => { try { await (chto === 'put' ? dr : ad); postMessage({ id, r: { iskat, blizhajshij, vOkne, put, dobavit, ubrat }[chto](...a) }); } catch (e) { postMessage({ id, r: null, e: String(e) }); } };
 } else module.exports = { sobratAdresa, sobratDorogi, iskat, blizhajshij, vOkne, put, dobavit, ubrat, kDoroge, get A() { return A; }, get G() { return G; } };
