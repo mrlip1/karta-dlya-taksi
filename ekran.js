@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), ch = n => n.toLocaleString('ru-RU'), baza = location.href.replace(/[^/]*([?#].*)?$/, '');
 const ch1 = (n, a, b, c) => ch(n) + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c);
 // связь с расчётом
-const W = new Worker('dvizhok.js?v=8'), zhdut = new Map(); let nz = 0, itog;
+const W = new Worker('dvizhok.js?v=9'), zhdut = new Map(); let nz = 0, itog;
 const spros = (chto, ...a) => new Promise(r => { zhdut.set(++nz, r); W.postMessage({ id: nz, chto, a }); });
 W.onmessage = ({ data: d }) => { if (d.id) { zhdut.get(d.id)?.(d.r); zhdut.delete(d.id); } else if (d.adresa) { itog = d.adresa; vnutri(); moi().forEach(x => spros('dobavit', ...x)); nomera(); } else if (d.dorogi) $('#z').hidden = true; else if (d.oshibka) $('#z').textContent = 'Не загрузились данные. Обновите страницу'; };
 W.onerror = () => $('#z').textContent = 'Браузер не смог запустить расчёт. Обновите его или откройте в другом';
@@ -25,7 +25,7 @@ async function gorod() {
   const el = $('#gr'), poluch = {}; let vsego = 0;
   const pokaz = () => { const s = Object.values(poluch).reduce((a, b) => a + b, 0); el.textContent = 'Загружаю город в память, ' + Math.min(99, Math.round(s / vsego * 100)) + ' %'; };
   try {
-    const o = await Promise.all(['obzor', 'karta', 'doma'].map(async i => [i, await fetch('dannye/gorod-' + i + '.pmtiles?v=8')])); if (o.some(x => !x[1].ok)) return el.remove();
+    const o = await Promise.all(['obzor', 'karta', 'doma'].map(async i => [i, await fetch('dannye/gorod-' + i + '.pmtiles?v=9')])); if (o.some(x => !x[1].ok)) return el.remove();
     vsego = o.reduce((a, x) => a + +(x[1].headers.get('content-length') || 11e6), 0);
     await Promise.all(o.map(async ([i, r]) => { const ch = r.body.getReader(), ku = []; poluch[i] = 0; for (;;) { const { done, value } = await ch.read(); if (done) break; ku.push(value); poluch[i] += value.length; pokaz(); } GOROD[i] = new pmtiles.PMTiles(new pmtiles.FileSource(new File(ku, i))); await GOROD[i].getHeader(); }));
     el.textContent = 'Новосибирск загружен, дальше работает без интернета'; el.classList.add('gg'); setTimeout(() => el.classList.add('gz'), 7000);
@@ -55,7 +55,7 @@ function postavit(q, r, hod = true) {
   T[q] = r; $('#' + q).value = r ? r.im + (r.vid === 'dom' || r.vid === 'ulica' ? ', ' + r.gde.split(',')[0].replace(/^(г|рп|с|п|д)\.\s/, '') : '') : ''; $(`[data-x=${q}]`).hidden = !r; M[q]?.remove(); M[q] = null;
   if (r) { const e = document.createElement('div'); e.className = 'mk m' + q; M[q] = new maplibregl.Marker({ element: e, draggable: true }).setLngLat(r.t).addTo(k); if (r.q > 2) { const s = document.createElement('span'); s.textContent = 'Поставьте метку на дом'; e.append(s); }
     M[q].on('dragend', async () => { const p = M[q].getLngLat(), t = [p.lng, p.lat]; postavit(q, r.q > 1 && Math.hypot((t[0] - r.t[0]) * .575, t[1] - r.t[1]) < .03 ? { ...r, t, q: 1 } : await tochka(p), r.q > 2); }); }
-  $('#n').hidden = !!(T.A || T.B); marsh(hod); if (hod && r && !(T.A && T.B)) k.flyTo({ center: r.t, zoom: r.q === 4 ? 13 : r.q === 3 || r.q === 5 ? 15.5 : 16.5, padding: otstup() });
+  $('#n').hidden = !!(T.A || T.B); marsh(hod); if (hod && r && !(T.A && T.B)) k.flyTo({ center: r.t, zoom: r.q === 4 ? 13 : r.q > 2 ? 15.5 : 16.5, padding: otstup() });
 }
 const otstup = () => uzko() ? { top: $('#p').offsetHeight + 40, bottom: 50, left: 36, right: 36 } : { top: 60, bottom: 60, left: 430, right: 70 };
 const tochka = async p => { const r = await spros('blizhajshij', p.lng, p.lat); return r ? { ...r, t: [p.lng, p.lat], q: 1 } : { vid: 'tochka', im: 'Точка на карте', gde: p.lat.toFixed(5) + ', ' + p.lng.toFixed(5), q: 1, t: [p.lng, p.lat] }; };
@@ -63,7 +63,7 @@ let nm = 0; async function marsh(hod) {
   const n = ++nm; window.PUT = null; $('#ed').hidden = !T.A; $('#m').classList.remove('nt'); if (!T.A || !T.B) { const b = !!T.B; $('#m').hidden = !b; $('#go').hidden = false; if (b) { $('#km').textContent = $('#mi').textContent = $('#pr').textContent = ''; $('#ch').textContent = 'Укажите, откуда, или поезжайте от места, где вы сейчас'; } k.getSource('m')?.setData(fc([])); return; }
   const ne = T.A.q > 2 ? 'A' : T.B.q > 2 ? 'B' : ''; $('#m').classList.toggle('nt', !!ne);
   if (ne) {   // место дома неизвестно: без метки заказа нет
-    $('#m').hidden = false; $('#go').hidden = true; $('#km').textContent = 'Поставьте метку на дом'; $('#mi').textContent = ''; $('#ch').textContent = 'Где стоит «' + T[ne].im + '», база точно не знает. Передвиньте метку на нужный дом, без этого заказать нельзя.'; $('#pr').textContent = ''; k.getSource('m')?.setData(fc([]));
+    $('#m').hidden = false; $('#go').hidden = true; $('#km').textContent = 'Поставьте метку на дом'; $('#mi').textContent = ''; $('#ch').textContent = T[ne].q === 6 ? 'С адресом «' + T[ne].im + '» на карте больше одного дома. Передвиньте метку на нужный, без этого заказать нельзя.' : 'Где стоит «' + T[ne].im + '», база точно не знает. Передвиньте метку на нужный дом, без этого заказать нельзя.'; $('#pr').textContent = ''; k.getSource('m')?.setData(fc([]));
     k.flyTo({ center: T[ne].t, zoom: T[ne].q === 4 ? 14 : 16, padding: otstup() }); return;
   }
   const r = await spros('put', T.A.t, T.B.t); if (n !== nm) return; $('#m').hidden = false;
@@ -73,11 +73,11 @@ let nm = 0; async function marsh(hod) {
   const f = [li('put', r.li)]; if (r.dA > 25) f.push(li('pesh', [T.A.t, r.li[0]])); if (r.dB > 25) f.push(li('pesh', [r.li[r.li.length - 1], T.B.t])); const g = () => k.getSource('m').setData(fc(f)); k.getSource('m') ? g() : k.once('load', g);
   if (hod) { const b = new maplibregl.LngLatBounds(); r.li.forEach(p => b.extend(p)); b.extend(T.A.t); b.extend(T.B.t); setTimeout(() => k.fitBounds(b, { padding: otstup(), maxZoom: 16.5, duration: 700 }), 30); }
 }
-const TOCH = { 2: 'место по соседним домам', 3: 'место дома неизвестно, точка на улице', 4: 'место улицы неизвестно, точка в посёлке', 5: 'место примерное, по соседним домам' };
+const TOCH = { 2: 'место по соседним домам', 3: 'место дома неизвестно, точка на улице', 4: 'место улицы неизвестно, точка в посёлке', 5: 'место примерное, по соседним домам', 6: 'два дома с одним адресом' };
 // поиск
 let pole = null, sp = [], vy = 0, ns = 0;
 function spisok(r) { sp = r; vy = 0; const s = $('#s'); s.replaceChildren(); s.hidden = false; if (!r.length) { const l = document.createElement('li'); l.className = 'pu'; l.textContent = 'Ничего не нашлось. Проверьте название или добавьте город'; s.append(l); return; }
-  r.forEach((x, i) => { const l = document.createElement('li'), b = document.createElement('b'), g = document.createElement('span'); l.role = 'option'; l.setAttribute('aria-selected', i === 0); b.textContent = x.im; g.textContent = x.gde; if (x.km != null) { const m = document.createElement('i'); m.textContent = x.km < 1 ? Math.max(10, Math.round(x.km * 100) * 10) + ' м' : x.km.toFixed(x.km < 10 ? 1 : 0).replace('.', ',') + ' км'; l.append(m); } g.textContent = x.rub && !x.gde.startsWith(x.rub) ? [x.rub, x.gde].join(', ') : x.gde; l.append(b, g); const p = x.netDoma ? 'дома ' + x.netDoma.toUpperCase() + ' в базе нет' : !x.t ? 'точки на карте нет' : x.vid === 'dom' ? { 2: 'место по соседним домам', 3: 'точка на улице', 4: 'точка в посёлке', 5: 'место примерное' }[x.q] : ''; if (p) { const t = document.createElement('span'); t.className = 't'; t.textContent = ' · ' + p; l.append(t); } l.onpointerdown = e => { e.preventDefault(); vybor(i); }; s.append(l); }); }
+  r.forEach((x, i) => { const l = document.createElement('li'), b = document.createElement('b'), g = document.createElement('span'); l.role = 'option'; l.setAttribute('aria-selected', i === 0); b.textContent = x.im; g.textContent = x.gde; if (x.km != null) { const m = document.createElement('i'); m.textContent = x.km < 1 ? Math.max(10, Math.round(x.km * 100) * 10) + ' м' : x.km.toFixed(x.km < 10 ? 1 : 0).replace('.', ',') + ' км'; l.append(m); } g.textContent = x.rub && !x.gde.startsWith(x.rub) ? [x.rub, x.gde].join(', ') : x.gde; l.append(b, g); const p = x.netDoma ? 'дома ' + x.netDoma.toUpperCase() + ' в базе нет' : !x.t ? 'точки на карте нет' : x.vid === 'dom' ? { 2: 'место по соседним домам', 3: 'точка на улице', 4: 'точка в посёлке', 5: 'место примерное', 6: 'два дома с одним адресом' }[x.q] : ''; if (p) { const t = document.createElement('span'); t.className = 't'; t.textContent = ' · ' + p; l.append(t); } l.onpointerdown = e => { e.preventDefault(); vybor(i); }; s.append(l); }); }
 function vybor(i) { const r = sp[i]; if (!r || !r.t) return; const q = pole; $('#s').hidden = true; postavit(q, r); const d = q === 'A' ? 'B' : 'A'; if (!T[d]) $('#' + d).focus(); else $('#' + q).blur(); }
 for (const q of ['A', 'B']) { const e = $('#' + q); e.oninput = async () => { pole = q; $(`[data-x=${q}]`).hidden = !e.value; const n = ++ns; if (e.value.trim().length < 2) { $('#s').hidden = true; return; } if (!itog) { spisok([]); $('#s').firstChild.textContent = 'Адреса ещё загружаются'; } const r = await spros('iskat', e.value, T[q === 'A' ? 'B' : 'A']?.p, T[q === 'A' ? 'B' : 'A']?.t || k.getCenter().toArray()); if (n === ns) spisok(r); }; e.onfocus = () => { document.body.classList.remove('dv'); pole = q; e.select(); $('#s').hidden = true; }; e.onblur = () => { ns++; $('#s').hidden = true; if (T[q] && !e.value) postavit(q, null); };
   e.onkeydown = v => { if (v.key === 'Enter') { v.preventDefault(); vybor(vy); } else if (v.key === 'Escape') $('#s').hidden = true; else if ((v.key === 'ArrowDown' || v.key === 'ArrowUp') && sp.length) { v.preventDefault(); vy = (vy + (v.key === 'ArrowDown' ? 1 : sp.length - 1)) % sp.length; [...$('#s').children].forEach((l, i) => l.setAttribute('aria-selected', i === vy)); } }; }

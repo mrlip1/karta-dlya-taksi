@@ -1,5 +1,5 @@
 // пример работает и без интернета: всё, что уже загружено, лежит в телефоне
-const X = 'karta-8';
+const X = 'karta-9';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== X).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 const nash = u => u.origin === location.origin && u.pathname.startsWith(new URL('./', location.href).pathname), vechno = u => u.search.startsWith('?v=') || /\/lib\/|granica\.json$/.test(u.pathname), bolshoj = u => /\/(karta|doma)\.pmtiles$/.test(u.pathname);

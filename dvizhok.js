@@ -31,7 +31,7 @@ function sobratAdresa(js, bin) {
 const RANG = { t: 13, z: 13, w: 13.2, h: 13.8, g: 13.8, p: 13.8, a: 14, v: 14.2, o: 14.2, k: 14.2, b: 14.4, e: 14, m: 14.2, s: 14.7, y: 99, d: 13 };
 const RANG2 = { 'аэропорт': 9, 'терминал аэропорта': 11, 'вокзал, станция': 12.5, 'метро': 11, 'автовокзал': 12.5, 'торговый центр': 12.6, 'больница': 13.6, 'супермаркет': 13.4, 'театр': 14, 'стадион': 14, 'вуз': 14.2, 'банкомат': 16.2, 'туалет': 15.4 };
 function razvesti() {
-  const dom = new Set(), kl = (x, y) => Math.round(x / 9) * 1e7 + Math.round(y / 7); for (let i = 0; i < A.N; i++) if (A.q[i] === 1 || A.q[i] === 2) dom.add(kl(A.xy[2 * i + 1], A.xy[2 * i]));
+  const dom = new Set(), kl = (x, y) => Math.round(x / 9) * 1e7 + Math.round(y / 7); for (let i = 0; i < A.N; i++) if (A.q[i] === 1 || A.q[i] === 2 || A.q[i] === 6) dom.add(kl(A.xy[2 * i + 1], A.xy[2 * i]));
   const gr = new Map(); for (const o of A.org) { if (o[1] === 'метро') o[6] = 'M'; o.r = RANG2[o[1]] ?? RANG[o[6]] ?? 15.4; const q = kl(o[5] * F, o[4] * F); if (!gr.has(q)) gr.set(q, []); gr.get(q).push(o); }
   for (const [q, g] of gr) { g.sort((a, b) => a.r - b.r); const u = dom.has(q); g.forEach((o, i) => { if (!u && i === 0) { o.x = o[5]; o.y = o[4]; return; } const n = u ? i : i - 1, kr = Math.floor(n / 6), ug = (n % 6) * 60 + kr * 30 + 90, R = 13 + 11 * kr; o.x = o[5] + Math.cos(ug * Math.PI / 180) * R / (M * COS); o.y = o[4] - Math.sin(ug * Math.PI / 180) * R / M; }); }
 }
@@ -47,7 +47,7 @@ const mesto = (p, t) => [t && t.replace(/^тер\. /, ''), A.pos[p][0], A.pos[p]
 const chN = s => norm(s).replace(/[\s.,]/g, '').replace(/корпус|корп/g, 'к').replace(/строение|стр/g, 'с');
 const nachalo = (w, t) => { let b = 0; for (const x of w) if (x === t) return 2; else if (x.startsWith(t)) b = 1; return b; };
 
-function adresDoma(i, ul) { const x = A.ulic[ul], q = A.q[i]; const t = q === 1 || q === 2 || q === 5 ? [A.xy[2 * i + 1] / F, A.xy[2 * i] / F] : x[3] ? [x[4], x[3]] : null; return { vid: 'dom', im: (imyaUl(x) ? imyaUl(x) + ', ' : '') + A.nom[i], gde: mesto(x[0], x[6]), q: t ? q : 0, t }; }
+function adresDoma(i, ul) { const x = A.ulic[ul], q = A.q[i]; const t = q === 1 || q === 2 || q > 4 ? [A.xy[2 * i + 1] / F, A.xy[2 * i] / F] : x[3] ? [x[4], x[3]] : null; return { vid: 'dom', im: (imyaUl(x) ? imyaUl(x) + ', ' : '') + A.nom[i], gde: mesto(x[0], x[6]), q: t ? q : 0, t }; }
 
 const SIN = { автомойка: 'мойка', автомойки: 'мойка', мойки: 'мойка', азс: 'заправка', заправки: 'заправка', бензин: 'заправка', кофе: 'кофейня', отель: 'гостиница', отели: 'гостиница', гостиницы: 'гостиница', аптеки: 'аптека', рестораны: 'ресторан', сто: 'автосервис', шиномонтажка: 'шиномонтаж', тц: 'торговый', трц: 'торговый', роддом: 'родильный', жд: 'вокзал' };
 const skm = (a, b) => Math.hypot((a[0] - b[0]) * COS, a[1] - b[1]) * 111.2;
@@ -91,13 +91,13 @@ const z6 = t => t.length && t[0][0] === 6;
 
 function blizhajshij(lon, lat, pred = 120) {
   let bi = -1, bd = pred * pred; const X = lon * F, Y = lat * F, k = M / F, kc = k * COS, dy0 = pred / k;
-  for (let i = 0; i < A.N; i++) { const dy = A.xy[2 * i] - Y; if (dy > dy0 || dy < -dy0 || !A.q[i] || A.q[i] > 2) continue; const a = dy * k, b = (A.xy[2 * i + 1] - X) * kc, d = a * a + b * b; if (d < bd) { bd = d; bi = i; } }
+  for (let i = 0; i < A.N; i++) { const dy = A.xy[2 * i] - Y; if (dy > dy0 || dy < -dy0 || !A.q[i] || A.q[i] > 2 && A.q[i] < 6) continue; const a = dy * k, b = (A.xy[2 * i + 1] - X) * kc, d = a * a + b * b; if (d < bd) { bd = d; bi = i; } }
   if (bi < 0) return null; const ub = ulDoma(bi); return { ...adresDoma(bi, ub), p: A.ulic[ub][0], m: Math.round(Math.sqrt(bd)) };
 }
 function ulDoma(i) { let a = 0, b = A.ulic.length - 1; while (a < b) { const c = (a + b + 1) >> 1; if (A.ulic[c].s <= i) a = c; else b = c - 1; } return a; }
 function vOkne(z, y, v, s, zum, pred = 0) {
   const d = [], X0 = z * F, X1 = v * F, Y0 = y * F, Y1 = s * F, xy = A.xy, vid = new Set();
-  if (pred) for (let i = 0; i < A.N && d.length < pred; i++) { const Y = xy[2 * i]; if (Y < Y0 || Y > Y1) continue; const X = xy[2 * i + 1]; if (X < X0 || X > X1) continue; const q = A.q[i]; if (q !== 1 && q !== 2) continue; const k = A.nom[i] + '|' + (X >> 3) + '|' + (Y >> 3); if (vid.has(k)) continue; vid.add(k); d.push([X / F, Y / F, A.nom[i], q]); }
+  if (pred) for (let i = 0; i < A.N && d.length < pred; i++) { const Y = xy[2 * i]; if (Y < Y0 || Y > Y1) continue; const X = xy[2 * i + 1]; if (X < X0 || X > X1) continue; const q = A.q[i]; if (q !== 1 && q !== 2 && q !== 6) continue; const k = A.nom[i] + '|' + (X >> 3) + '|' + (Y >> 3); if (vid.has(k)) continue; vid.add(k); d.push([X / F, Y / F, A.nom[i], q === 6 ? 1 : q]); }
   const o = []; for (const q of A.org) if (q.r <= zum && q.x > z && q.x < v && q.y > y && q.y < s) o.push([q.x, q.y, q[0], q[6], q.r, q[1], q[3] || '', q[5], q[4], q.moe || 0, A.pos[q[2]][0]]);
   return { d, o: o.length > 4000 ? o.sort((a, b) => a[4] - b[4]).slice(0, 4000) : o };
 }
@@ -189,8 +189,8 @@ function manevry(uz, li) {
 }
 if (V_BRAUZERE) {
   let g = 0; const sh = () => postMessage({ hod: ++g });
-  const ad = Promise.all([raspakovat('dannye/adresa.json.gz?v=8', sh), raspakovat('dannye/tochki.bin.gz?v=8', sh)]).then(([a, b]) => { sobratAdresa(JSON.parse(new TextDecoder().decode(a)), b); postMessage({ adresa: A.itog }); });
-  const dr = raspakovat('dannye/dorogi.bin.gz?v=8', sh).then(b => { sobratDorogi(b); postMessage({ dorogi: true }); });
+  const ad = Promise.all([raspakovat('dannye/adresa.json.gz?v=9', sh), raspakovat('dannye/tochki.bin.gz?v=9', sh)]).then(([a, b]) => { sobratAdresa(JSON.parse(new TextDecoder().decode(a)), b); postMessage({ adresa: A.itog }); });
+  const dr = raspakovat('dannye/dorogi.bin.gz?v=9', sh).then(b => { sobratDorogi(b); postMessage({ dorogi: true }); });
   Promise.all([ad, dr]).catch(e => postMessage({ oshibka: String(e) }));
   onmessage = async ({ data: { id, chto, a } }) => { try { await (chto === 'put' ? dr : ad); postMessage({ id, r: { iskat, blizhajshij, vOkne, put, dobavit, ubrat }[chto](...a) }); } catch (e) { postMessage({ id, r: null, e: String(e) }); } };
 } else module.exports = { sobratAdresa, sobratDorogi, iskat, blizhajshij, vOkne, put, dobavit, ubrat, kDoroge, get A() { return A; }, get G() { return G; } };
