@@ -53,3 +53,5 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-of
 /* на телефоне после первого движения карты панель сжимается до двух строк */
 @media(max-width:640px){.dv #n,.dv #o{display:none}#n{padding-bottom:8px}#n .ps{display:none}}
 #gr{position:fixed;left:12px;bottom:12px;margin:0;padding:7px 12px;border-radius:9px;background:#fff;color:#3a3f47;font-size:13.5px;box-shadow:0 2px 10px #0002;transition:opacity .5s;pointer-events:none}#gr:empty{display:none}#gr.gg{background:#e5f3e8;color:#1f5a33}#gr.gz,.edet #gr{opacity:0}@media(max-width:640px){#gr{left:8px;bottom:40px;max-width:72vw}}
+.mk span{position:absolute;left:50%;top:-34px;transform:translateX(-50%);white-space:nowrap;padding:5px 9px;border-radius:8px;background:#171a1f;color:#fff;font:500 13px/1.2 "Noto Sans","Segoe UI",Roboto,system-ui,sans-serif;pointer-events:none}
+#m.nt #km{font-size:19px;color:#b3541e}#m.nt .it{display:block;margin-bottom:2px}
