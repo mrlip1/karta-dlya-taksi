@@ -2,13 +2,37 @@
 const $ = s => document.querySelector(s), ch = n => n.toLocaleString('ru-RU'), baza = location.href.replace(/[^/]*([?#].*)?$/, '');
 const ch1 = (n, a, b, c) => ch(n) + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c);
 // связь с расчётом
-const W = new Worker('dvizhok.js?v=6'), zhdut = new Map(); let nz = 0, itog;
+const W = new Worker('dvizhok.js?v=7'), zhdut = new Map(); let nz = 0, itog;
 const spros = (chto, ...a) => new Promise(r => { zhdut.set(++nz, r); W.postMessage({ id: nz, chto, a }); });
 W.onmessage = ({ data: d }) => { if (d.id) { zhdut.get(d.id)?.(d.r); zhdut.delete(d.id); } else if (d.adresa) { itog = d.adresa; vnutri(); moi().forEach(x => spros('dobavit', ...x)); nomera(); } else if (d.dorogi) $('#z').hidden = true; else if (d.oshibka) $('#z').textContent = 'Не загрузились данные. Обновите страницу'; };
 W.onerror = () => $('#z').textContent = 'Браузер не смог запустить расчёт. Обновите его или откройте в другом';
 // карта
 if (!document.createElement('canvas').getContext('webgl2') && !document.createElement('canvas').getContext('webgl')) { $('#z').textContent = 'Карте нужна графика WebGL, в этом браузере она выключена'; throw new Error('нет WebGL'); }
-maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile);
+// город лежит целиком в памяти, остальная область берётся кусками из сети
+const PRO = new pmtiles.Protocol(), GOROD = {}, GR = [82.55, 54.72, 83.35, 55.22];
+const shir = (y, n) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
+const izGoroda = async (i, z, x, y) => {
+  const n = 2 ** z, g = z <= 10 ? i === 'karta' && GOROD.obzor : GOROD[i], [za, yu, vo, se] = z <= 10 ? [81.5, 54.2, 84.5, 55.8] : GR;
+  if (!g || (x + 1) / n * 360 - 180 <= za || x / n * 360 - 180 >= vo || shir(y, n) <= yu || shir(y + 1, n) >= se) return null;
+  const t = await g.getZxy(z, x, y); return { data: t ? new Uint8Array(t.data) : new Uint8Array() };
+};
+maplibregl.addProtocol('pmtiles', async (q, c) => {
+  const m = q.url.match(/(karta|doma)\.pmtiles[^/]*\/(\d+)\/(\d+)\/(\d+)$/); if (!m) return PRO.tile(q, c);
+  const t = [m[1], +m[2], +m[3], +m[4]], r = await izGoroda(...t); if (r) return r;
+  try { return await PRO.tile(q, c); } catch (e) { if (c?.signal?.aborted) throw e; await GOTOV; const d = await izGoroda(...t); if (d) return d; throw e; }
+});
+async function gorod() {
+  const el = $('#gr'), poluch = {}; let vsego = 0;
+  const pokaz = () => { const s = Object.values(poluch).reduce((a, b) => a + b, 0); el.textContent = 'Загружаю город в память, ' + Math.min(99, Math.round(s / vsego * 100)) + ' %'; };
+  try {
+    const o = await Promise.all(['obzor', 'karta', 'doma'].map(async i => [i, await fetch('dannye/gorod-' + i + '.pmtiles?v=7')])); if (o.some(x => !x[1].ok)) return el.remove();
+    vsego = o.reduce((a, x) => a + +(x[1].headers.get('content-length') || 11e6), 0);
+    await Promise.all(o.map(async ([i, r]) => { const ch = r.body.getReader(), ku = []; poluch[i] = 0; for (;;) { const { done, value } = await ch.read(); if (done) break; ku.push(value); poluch[i] += value.length; pokaz(); } GOROD[i] = new pmtiles.PMTiles(new pmtiles.FileSource(new File(ku, i))); await GOROD[i].getHeader(); }));
+    el.textContent = 'Новосибирск загружен, дальше работает без интернета'; el.classList.add('gg'); setTimeout(() => el.classList.add('gz'), 7000);
+  } catch { el.remove(); }
+}
+const GOTOV = gorod();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active.postMessage(performance.getEntriesByType('resource').map(x => x.name)), 4000)).catch(() => 0);
 const k = new maplibregl.Map({ container: 'k', style: STIL(baza), center: [82.92, 55.02], zoom: 11, minZoom: 5.5, maxZoom: 19, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
 k.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right'); k.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'top-right'); k.touchZoomRotate.disableRotation();
 const T = { A: null, B: null }, M = {}; window.k = k; window.T = T;
@@ -17,11 +41,11 @@ const uzko = () => innerWidth <= 640;
 // номера домов и места: берём с запасом вокруг экрана и не просим заново, пока не вышли за него
 let bylo = null, zanyato = false;
 async function nomera() {
-  if (!itog || !k.getSource('d') || !k.hasImage('i-v')) return; if (zanyato) { zanyato = 2; return; }
-  const z = k.getZoom(), e = N_oblast(), d = Math.floor(z * 4) / 4; if (z < 9) { if (bylo) { k.getSource('d').setData(fc([])); k.getSource('o').setData(fc([])); bylo = null; } return; }
+  if (!itog || !k.getSource('o') || !k.hasImage('i-v')) return; if (zanyato) { zanyato = 2; return; }
+  const z = k.getZoom(), e = N_oblast(), d = Math.floor(z * 4) / 4; if (z < 9) { if (bylo) { k.getSource('o').setData(fc([])); bylo = null; } return; }
   if (bylo && bylo[4] === d && e[0] >= bylo[0] && e[1] >= bylo[1] && e[2] <= bylo[2] && e[3] <= bylo[3]) return;
   const dx = (e[2] - e[0]) * .3, dy = (e[3] - e[1]) * .3, o = [e[0] - dx, e[1] - dy, e[2] + dx, e[3] + dy, d]; zanyato = true; const r = await spros('vOkne', ...o.slice(0, 4), d); bylo = o;
-  k.getSource('d').setData(fc(r.d.map(x => to([x[0], x[1]], { n: x[2], q: x[3] })))); k.getSource('o').setData(fc(r.o.map(x => to([x[0], x[1]], { n: x[2], g: x[3], r: x[4], t: x[5], a: x[6], x: x[7], y: x[8], moe: x[9], np: x[10] }))));
+  k.getSource('o').setData(fc(r.o.map(x => to([x[0], x[1]], { n: x[2], g: x[3], r: x[4], t: x[5], a: x[6], x: x[7], y: x[8], moe: x[9], np: x[10] }))));
   const esh = zanyato === 2; zanyato = false; if (esh) nomera();
 }
 const N_oblast = () => { if (window.N && N.li) { const [x, y] = N.mesto, r = .011; return [x - r * 1.7, y - r, x + r * 1.7, y + r]; } const b = k.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; };

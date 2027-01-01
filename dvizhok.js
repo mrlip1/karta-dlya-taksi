@@ -95,9 +95,9 @@ function blizhajshij(lon, lat, pred = 120) {
   if (bi < 0) return null; const ub = ulDoma(bi); return { ...adresDoma(bi, ub), p: A.ulic[ub][0], m: Math.round(Math.sqrt(bd)) };
 }
 function ulDoma(i) { let a = 0, b = A.ulic.length - 1; while (a < b) { const c = (a + b + 1) >> 1; if (A.ulic[c].s <= i) a = c; else b = c - 1; } return a; }
-function vOkne(z, y, v, s, zum, pred = 12000) {
+function vOkne(z, y, v, s, zum, pred = 0) {
   const d = [], X0 = z * F, X1 = v * F, Y0 = y * F, Y1 = s * F, xy = A.xy, vid = new Set();
-  if (zum >= 13.5) for (let i = 0; i < A.N && d.length < pred; i++) { const Y = xy[2 * i]; if (Y < Y0 || Y > Y1) continue; const X = xy[2 * i + 1]; if (X < X0 || X > X1) continue; const q = A.q[i]; if (q !== 1 && q !== 2) continue; const k = A.nom[i] + '|' + (X >> 3) + '|' + (Y >> 3); if (vid.has(k)) continue; vid.add(k); d.push([X / F, Y / F, A.nom[i], q]); }
+  if (pred) for (let i = 0; i < A.N && d.length < pred; i++) { const Y = xy[2 * i]; if (Y < Y0 || Y > Y1) continue; const X = xy[2 * i + 1]; if (X < X0 || X > X1) continue; const q = A.q[i]; if (q !== 1 && q !== 2) continue; const k = A.nom[i] + '|' + (X >> 3) + '|' + (Y >> 3); if (vid.has(k)) continue; vid.add(k); d.push([X / F, Y / F, A.nom[i], q]); }
   const o = []; for (const q of A.org) if (q.r <= zum && q.x > z && q.x < v && q.y > y && q.y < s) o.push([q.x, q.y, q[0], q[6], q.r, q[1], q[3] || '', q[5], q[4], q.moe || 0, A.pos[q[2]][0]]);
   return { d, o: o.length > 4000 ? o.sort((a, b) => a[4] - b[4]).slice(0, 4000) : o };
 }
