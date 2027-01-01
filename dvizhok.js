@@ -47,7 +47,9 @@ const mesto = (p, t) => [t && t.replace(/^тер\. /, ''), A.pos[p][0], A.pos[p]
 const chN = s => norm(s).replace(/[\s.,]/g, '').replace(/корпус|корп/g, 'к').replace(/строение|стр/g, 'с');
 const nachalo = (w, t) => { let b = 0; for (const x of w) if (x === t) return 2; else if (x.startsWith(t)) b = 1; return b; };
 
-function adresDoma(i, ul) { const x = A.ulic[ul], q = A.q[i]; const t = q === 1 || q === 2 || q > 4 ? [A.xy[2 * i + 1] / F, A.xy[2 * i] / F] : x[3] ? [x[4], x[3]] : null; return { vid: 'dom', im: (imyaUl(x) ? imyaUl(x) + ', ' : '') + A.nom[i], gde: mesto(x[0], x[6]), q: t ? q : 0, t }; }
+function adresDoma(i, ul) { const x = A.ulic[ul], q = A.q[i]; const t = q === 1 || q === 2 || q > 4 ? [A.xy[2 * i + 1] / F, A.xy[2 * i] / F] : x[3] ? [x[4], x[3]] : null; return { vid: 'dom', im: (imyaUl(x) ? imyaUl(x) + ', ' : '') + A.nom[i], gde: mesto(x[0], x[6]), q: t ? q : 0, t, ...(q === 6 && { vse: dvojniki(i, x) }) }; }
+// все дома с этим же адресом
+function dvojniki(i, x) { const o = []; for (let j = x.s; j < x.s + x[2]; j++) if (A.q[j] === 6 && A.nom[j] === A.nom[i]) o.push([A.xy[2 * j + 1] / F, A.xy[2 * j] / F]); return o; }
 
 const SIN = { автомойка: 'мойка', автомойки: 'мойка', мойки: 'мойка', азс: 'заправка', заправки: 'заправка', бензин: 'заправка', кофе: 'кофейня', отель: 'гостиница', отели: 'гостиница', гостиницы: 'гостиница', аптеки: 'аптека', рестораны: 'ресторан', сто: 'автосервис', шиномонтажка: 'шиномонтаж', тц: 'торговый', трц: 'торговый', роддом: 'родильный', жд: 'вокзал' };
 const skm = (a, b) => Math.hypot((a[0] - b[0]) * COS, a[1] - b[1]) * 111.2;
@@ -189,8 +191,8 @@ function manevry(uz, li) {
 }
 if (V_BRAUZERE) {
   let g = 0; const sh = () => postMessage({ hod: ++g });
-  const ad = Promise.all([raspakovat('dannye/adresa.json.gz?v=9', sh), raspakovat('dannye/tochki.bin.gz?v=9', sh)]).then(([a, b]) => { sobratAdresa(JSON.parse(new TextDecoder().decode(a)), b); postMessage({ adresa: A.itog }); });
-  const dr = raspakovat('dannye/dorogi.bin.gz?v=9', sh).then(b => { sobratDorogi(b); postMessage({ dorogi: true }); });
+  const ad = Promise.all([raspakovat('dannye/adresa.json.gz?v=10', sh), raspakovat('dannye/tochki.bin.gz?v=10', sh)]).then(([a, b]) => { sobratAdresa(JSON.parse(new TextDecoder().decode(a)), b); postMessage({ adresa: A.itog }); });
+  const dr = raspakovat('dannye/dorogi.bin.gz?v=10', sh).then(b => { sobratDorogi(b); postMessage({ dorogi: true }); });
   Promise.all([ad, dr]).catch(e => postMessage({ oshibka: String(e) }));
   onmessage = async ({ data: { id, chto, a } }) => { try { await (chto === 'put' ? dr : ad); postMessage({ id, r: { iskat, blizhajshij, vOkne, put, dobavit, ubrat }[chto](...a) }); } catch (e) { postMessage({ id, r: null, e: String(e) }); } };
 } else module.exports = { sobratAdresa, sobratDorogi, iskat, blizhajshij, vOkne, put, dobavit, ubrat, kDoroge, get A() { return A; }, get G() { return G; } };
