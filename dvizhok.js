@@ -229,9 +229,9 @@ function manevry(uz, li) {
   return g.map(e => e.slice(0, 4));
 }
 if (V_BRAUZERE) {
-  let g = 0; const sh = () => postMessage({ hod: ++g });
-  const ad = Promise.all([raspakovat('dannye/adresa.json.gz?v=12', sh), raspakovat('dannye/tochki.bin.gz?v=12', sh), raspakovat('dannye/podezdy.json.gz?v=12').catch(() => null)]).then(([a, b, c]) => { sobratAdresa(JSON.parse(new TextDecoder().decode(a)), b); if (c) podezdy(JSON.parse(new TextDecoder().decode(c))); postMessage({ adresa: { ...A.itog, pod: A.podT?.length || 0, kam: A.kam?.length || 0, ost: A.org.filter(o => o[6] === 'q').length } }); });
-  const dr = raspakovat('dannye/dorogi.bin.gz?v=12', sh).then(b => { sobratDorogi(b); postMessage({ dorogi: true }); });
+  let g = 0, pusk; const sh = () => postMessage({ hod: ++g }), start = new Promise(r => { pusk = r; setTimeout(r, 9000); });
+  const ad = start.then(() => Promise.all([raspakovat('dannye/adresa.json.gz?v=12', sh), raspakovat('dannye/tochki.bin.gz?v=12', sh), raspakovat('dannye/podezdy.json.gz?v=12').catch(() => null)])).then(([a, b, c]) => { sobratAdresa(JSON.parse(new TextDecoder().decode(a)), b); if (c) podezdy(JSON.parse(new TextDecoder().decode(c))); postMessage({ adresa: { ...A.itog, pod: A.podT?.length || 0, kam: A.kam?.length || 0, ost: A.org.filter(o => o[6] === 'q').length } }); });
+  const dr = start.then(() => raspakovat('dannye/dorogi.bin.gz?v=12', sh)).then(b => { sobratDorogi(b); postMessage({ dorogi: true }); });
   Promise.all([ad, dr]).catch(e => postMessage({ oshibka: String(e) }));
-  onmessage = async ({ data: { id, chto, a } }) => { try { await (chto === 'put' ? dr : ad); postMessage({ id, r: { iskat, blizhajshij, vOkne, put, dobavit, ubrat, kamery: () => A.kam || [], dom: i => adresDoma(i, ulDoma(i)) }[chto](...a) }); } catch (e) { postMessage({ id, r: null, e: String(e) }); } };
+  onmessage = async ({ data: { id, chto, a } }) => { pusk(); if (!id) return; try { await (chto === 'put' ? dr : ad); postMessage({ id, r: { iskat, blizhajshij, vOkne, put, dobavit, ubrat, kamery: () => A.kam || [], dom: i => adresDoma(i, ulDoma(i)) }[chto](...a) }); } catch (e) { postMessage({ id, r: null, e: String(e) }); } };
 } else module.exports = { sobratAdresa, sobratDorogi, iskat, blizhajshij, vOkne, put, dobavit, ubrat, kDoroge, ulDoma, podezdy, get A() { return A; }, get G() { return G; } };

@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), ch = n => n.toLocaleString('ru-RU'), baza = location.href.replace(/[^/]*([?#].*)?$/, '');
 const ch1 = (n, a, b, c) => ch(n) + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c);
 // связь с расчётом
-const W = new Worker('dvizhok.js?v=12'), zhdut = new Map(); let nz = 0, itog;
+const W = new Worker('dvizhok.js?v=13'), zhdut = new Map(); let nz = 0, itog;
 const spros = (chto, ...a) => new Promise(r => { zhdut.set(++nz, r); W.postMessage({ id: nz, chto, a }); });
 W.onmessage = ({ data: d }) => { if (d.id) { zhdut.get(d.id)?.(d.r); zhdut.delete(d.id); } else if (d.adresa) { itog = d.adresa; vnutri(); moi().forEach(x => spros('dobavit', ...x)); nomera(); } else if (d.dorogi) $('#z').hidden = true; else if (d.oshibka) $('#z').textContent = 'Не загрузились данные. Обновите страницу'; };
 W.onerror = () => $('#z').textContent = 'Браузер не смог запустить расчёт. Обновите его или откройте в другом';
@@ -31,9 +31,10 @@ async function gorod() {
     el.textContent = 'Новосибирск загружен, дальше работает без интернета'; el.classList.add('gg'); setTimeout(() => el.classList.add('gz'), 7000);
   } catch { el.remove(); }
 }
-const GOTOV = gorod();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active.postMessage(performance.getEntriesByType('resource').map(x => x.name)), 4000)).catch(() => 0);
 const k = new maplibregl.Map({ container: 'k', style: STIL(baza), center: [82.92, 55.02], zoom: 11, minZoom: 5.5, maxZoom: 19, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+// сначала то, что видно на экране, и только потом город в память, адреса и дороги
+const GOTOV = new Promise(r => { let p; const f = () => { if (p) return; p = 1; W.postMessage({ pusk: 1 }); r(gorod()); }; k.once('idle', f); setTimeout(f, 9000); });
 k.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right'); k.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'top-right'); k.touchZoomRotate.disableRotation();
 const T = { A: null, B: null }, M = {}; window.k = k; window.T = T;
 const fc = f => ({ type: 'FeatureCollection', features: f }), li = (v, c) => ({ type: 'Feature', properties: { v }, geometry: { type: 'LineString', coordinates: c } }), to = (c, p) => ({ type: 'Feature', properties: p, geometry: { type: 'Point', coordinates: c } });
